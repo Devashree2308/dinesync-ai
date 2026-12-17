@@ -1,54 +1,77 @@
-# Pune "Where Should We Go?" Decision Copilot
+# DineSync — Gemini-powered group dining recommendations
 
-A small Streamlit prototype that ranks a curated list of Pune restaurants against a group's dining preferences and explains the fit and trade-offs.
+DineSync helps a group compare Pune restaurants using individual budgets,
+dietary requirements, atmosphere preferences, priorities, and a natural-language
+description of the outing.
 
-## Current version
-- Natural-language request input
-- Quick preferences for budget, area, vegetarian options, and quietness
-- Transparent rule-based ranking (no API key required)
-- Three recommendation cards with reasons and trade-offs
-- CSV dataset that you can curate
+## What makes the recommendation
 
-## Important limitation
-The included CSV contains **illustrative sample rows**, not verified restaurant recommendations. Replace them with real venues and verify prices, menus, dietary suitability, opening hours, noise levels, and map links before testing with friends. The app does not check live availability.
+**Gemini performs the recommendation and ranking.** It reads the group's request
+and the restaurant catalogue, compares trade-offs, selects up to three options,
+and explains the ranking.
 
-## Run locally (Windows)
-1. Install Python 3.11+ and VS Code.
-2. Open this folder in VS Code.
-3. In Terminal > New Terminal, run:
+Python is used for data loading, prompt construction, output validation, and
+restoring factual restaurant fields from the CSV. Python does not calculate a
+recommendation score or silently rank restaurants if Gemini fails.
 
-   ```powershell
-   py -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-   python -m pip install -r requirements.txt
-   streamlit run app.py
-   ```
+## Project files
 
-4. The app should open in your browser, usually at `http://localhost:8501`.
+- `app.py` — Streamlit interface and user inputs.
+- `recommender.py` — Gemini prompt, recommendation call, JSON parsing, validation.
+- `cards.py` — recommendation cards.
+- `ui.py` — styling and hero section.
+- `restaurants.csv` — curated restaurant catalogue.
+- `requirements.txt` — Python dependencies.
+- `.env.example` — example environment configuration.
 
-If PowerShell blocks environment activation, open Command Prompt in VS Code and run:
+## Run locally (Windows PowerShell)
 
-   ```bat
-   py -m venv .venv
-   .venv\Scripts\activate.bat
-   python -m pip install -r requirements.txt
-   streamlit run app.py
-   ```
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+```
 
-## Dataset columns
-- `name`: restaurant name
-- `area`: Pune area/neighbourhood
-- `cuisine`: cuisine or food style
-- `price_per_person`: approximate expected spend in INR
-- `vegetarian_options`: use `yes`, `many`, `fully vegetarian`, or `limited`
-- `noise_level`: use `quiet`, `moderate`, or `lively`
-- `good_for`: pipe-separated tags, e.g. `groups|coffee|talk`
-- `website_or_maps`: a verified public restaurant or map URL
-- `notes`: short, verified caveat or useful detail
+Open `.env` and replace the placeholder with your own Gemini API key:
 
-## Next steps
-1. Replace all sample rows with 30–40 restaurants you know.
-2. Validate 10–15 real requests from friends.
-3. Log whether the top three respected hard constraints.
-4. Add an LLM layer after the data and baseline ranking are reliable.
-5. Deploy to Streamlit Community Cloud and keep secrets out of Git.
+```text
+GEMINI_API_KEY=your_actual_key
+GEMINI_MODEL=gemini-3.8-flash
+```
+
+Then run:
+
+```powershell
+streamlit run app.py
+```
+
+If your account does not have access to the default model, set `GEMINI_MODEL`
+to a model ID enabled for your Google AI Studio/API project.
+
+## How the recommendation flow works
+
+1. The user describes the outing and enters individual group preferences.
+2. Python serializes the catalogue and preferences into a structured prompt.
+3. Gemini compares the options, ranks up to three restaurants, and returns JSON.
+4. Python validates that each selected restaurant exists in `restaurants.csv`.
+5. Python rejects a recommendation if someone requires vegetarian food but the
+   dataset does not confirm that venue as `yes`, `many`, or `fully vegetarian`.
+6. Names, areas, cuisines, prices, notes, photos and links displayed in the cards
+   are restored from the CSV, not trusted from the model response.
+7. Gemini's order is preserved. Python does not re-score or re-rank the picks.
+
+## Important limitations
+
+- The CSV is a curated prototype dataset, not a live restaurant database.
+- Prices, vegetarian labels, noise levels and notes may be estimates. Verify them.
+- The app does not check live opening hours, menus, table availability or bookings.
+- Gemini reasoning can still be imperfect. Validate recommendations with real
+  scenarios and user feedback before presenting the system as production-ready.
+- If Gemini fails, the app displays an error. It does not pretend that Python
+  generated AI recommendations.
+
+## Keep secrets safe
+
+Never commit `.env`, API keys, or Streamlit secrets. The `.gitignore` should
+contain `.env` and `.streamlit/secrets.toml`.
